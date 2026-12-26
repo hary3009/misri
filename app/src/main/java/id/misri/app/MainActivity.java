@@ -2,6 +2,7 @@ package id.misri.app;
 
 import android.app.*;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
@@ -14,7 +15,7 @@ public class MainActivity extends Activity {
     private CheckBox daily;
     private Button quiet;
     private LinearLayout list;
-
+    private CheckBox important, secret;
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -29,6 +30,12 @@ public class MainActivity extends Activity {
         daily.setText("Ulangi tiap hari");
         daily.setChecked(true);
         root.addView(daily);
+        important = new CheckBox(this);
+        important.setText("Penting (nyalain layar)");
+        root.addView(important);
+        secret = new CheckBox(this);
+        secret.setText("Pribadi (jangan dibacain)");
+        root.addView(secret);
         button(root, "Pilih jam & simpan", v -> pick());
         for (String t : new String[]{"Makan", "Tidur", "Salat", "Kasih makan kucing"}) {
             button(root, "+ " + t, v -> {
@@ -44,6 +51,14 @@ public class MainActivity extends Activity {
                     refresh();
                 })
                 .show());
+                SharedPreferences marks = getSharedPreferences("tanda", MODE_PRIVATE);
+        Button sound = button(root, marks.getBoolean("bisu", false)
+                ? "Suara: mati" : "Suara: nyala", v -> { });
+        sound.setOnClickListener(v -> {
+            boolean mute = !marks.getBoolean("bisu", false);
+            marks.edit().putBoolean("bisu", mute).apply();
+            sound.setText(mute ? "Suara: mati" : "Suara: nyala");
+        });
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         root.addView(list);
@@ -79,6 +94,9 @@ public class MainActivity extends Activity {
             Jadwal.data(this).edit().putString("" + id,
                     String.format("%02d:%02d|%s|%s", h, m,
                             daily.isChecked() ? "1" : "0", text)).apply();
+                        getSharedPreferences("tanda", MODE_PRIVATE).edit().putInt("" + id,
+                    (important.isChecked() ? 1 : 0) | (secret.isChecked() ? 2 : 0))
+                    .apply();
             Jadwal.schedule(this, id);
             name.setText("");
             refresh();
