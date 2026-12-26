@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
         for (String t : new String[]{"Makan", "Tidur", "Salat", "Kasih makan kucing"}) {
             button(root, "+ " + t, v -> {
                 name.setText(t);
+                name.setSelection(name.getText().length());
+                name.requestFocus();
                 pick();
             });
         }
@@ -59,6 +61,8 @@ public class MainActivity extends Activity {
             marks.edit().putBoolean("bisu", mute).apply();
             sound.setText(mute ? "Suara: mati" : "Suara: nyala");
         });
+                button(root, "Atur suara",
+                v -> startActivity(new Intent(this, SuaraActivity.class)));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         root.addView(list);
