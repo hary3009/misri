@@ -2,17 +2,18 @@ package id.misri.app;
 
 import android.app.*;
 import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.PixelFormat;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
+import android.media.RingtoneManager;
 import android.os.IBinder;
+import android.provider.Settings;
 import android.view.*;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.widget.*;
+import java.util.HashMap;
 
 public class BubbleService extends Service {
     private WindowManager wm;
-    private TextView bubble;
+    private final HashMap<Integer, View> cards = new HashMap<>();
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -24,59 +25,80 @@ public class BubbleService extends Service {
                 "misri", "Misri", NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
         startForeground(1, new Notification.Builder(this, "misri")
-                .setContentTitle("Misri aktif")
+                .setContentTitle("Misri lagi ngingetin")
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .build());
-
         wm = getSystemService(WindowManager.class);
-        bubble = new TextView(this);
-        bubble.setText("M");
-        bubble.setTextSize(24);
-        bubble.setTextColor(Color.WHITE);
-        bubble.setGravity(Gravity.CENTER);
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(Color.rgb(108, 74, 182));
-        bubble.setBackground(circle);
+    }
 
-        int size = (int) (60 * getResources().getDisplayMetrics().density);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(size, size,
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && Settings.canDrawOverlays(this)) {
+            show(intent.getIntExtra("id", 0), intent.getStringExtra("text"));
+        } else if (cards.isEmpty()) {
+            stopSelf();
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void show(int id, String text) {
+        View old = cards.remove(id);
+        if (old != null) wm.removeView(old);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(48, 48, 48, 48);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(Color.WHITE);
+        shape.setCornerRadius(48);
+        shape.setStroke(6, Color.rgb(108, 74, 182));
+        box.setBackground(shape);
+        TextView title = new TextView(this);
+        title.setText("Misri: waktunya " + text);
+        title.setTextSize(20);
+        title.setTextColor(Color.BLACK);
+        box.addView(title);
+        button(box, "Selesai", () -> {
+            Jadwal.finish(this, id, "selesai");
+            close(id);
+        });
+        button(box, "Tunda 10 menit", () -> {
+            Jadwal.setAlarm(this, id, "tunda", System.currentTimeMillis() + 600000);
+            close(id);
+        });
+        button(box, "Lewati", () -> {
+            Jadwal.finish(this, id, "lewati");
+            close(id);
+        });
+
+        wm.addView(box, new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT);
-        p.gravity = Gravity.TOP | Gravity.START;
-        p.y = 300;
+                PixelFormat.TRANSLUCENT));
+        cards.put(id, box);
+        RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(
+                RingtoneManager.TYPE_NOTIFICATION)).play();
+    }
 
-        bubble.setOnTouchListener(new View.OnTouchListener() {
-            int startX, startY;
-            float touchX, touchY;
+    private void button(LinearLayout box, String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setOnClickListener(v -> action.run());
+        box.addView(b);
+    }
 
-            @Override
-            public boolean onTouch(View v, MotionEvent e) {
-                if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                    startX = p.x;
-                    startY = p.y;
-                    touchX = e.getRawX();
-                    touchY = e.getRawY();
-                } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
-                    p.x = startX + (int) (e.getRawX() - touchX);
-                    p.y = startY + (int) (e.getRawY() - touchY);
-                    wm.updateViewLayout(bubble, p);
-                } else if (e.getAction() == MotionEvent.ACTION_UP
-                        && Math.abs(e.getRawX() - touchX) < 10
-                        && Math.abs(e.getRawY() - touchY) < 10) {
-                    Toast.makeText(BubbleService.this, "Halo, gue Misri!",
-                            Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
-        wm.addView(bubble, p);
+    private void close(int id) {
+        View card = cards.remove(id);
+        if (card != null) wm.removeView(card);
+        if (cards.isEmpty()) stopSelf();
     }
 
     @Override
     public void onDestroy() {
-        if (bubble != null) wm.removeView(bubble);
+        for (View card : cards.values()) wm.removeView(card);
+        cards.clear();
         super.onDestroy();
     }
 }
