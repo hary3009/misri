@@ -32,4 +32,5 @@
             android:showWhenLocked="true" android:turnScreenOn="true"
             android:excludeFromRecents="true" />
     </application>
+            <activity android:name=".SuaraActivity" android:exported="false" />
 </manifest>
