@@ -24,8 +24,8 @@ public class LayarActivity extends Activity {
         root.setBackgroundColor(Color.rgb(108, 74, 182));
 
         TextView title = new TextView(this);
-        title.setText(secret ? "Pengingat pribadi (tap buat lihat)" : "Waktunya " + text);
-        title.setOnClickListener(v -> title.setText("Waktunya " + text));
+        title.setText(secret ? "Pengingat pribadi (tap buat lihat)" : text);
+        title.setOnClickListener(v -> title.setText(text));
         title.setTextSize(30);
         title.setTextColor(Color.WHITE);
         title.setGravity(Gravity.CENTER);
