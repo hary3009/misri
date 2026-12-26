@@ -42,7 +42,6 @@ public class MainActivity extends Activity {
                 name.setText(t);
                 name.setSelection(name.getText().length());
                 name.requestFocus();
-                pick();
             });
         }
         quiet = button(root, "", v -> new AlertDialog.Builder(this)
