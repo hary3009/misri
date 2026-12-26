@@ -46,7 +46,7 @@ public class BubbleService extends Service {
                 handler.post(this::stopIfIdle);
                 return;
             }
-            tts.setLanguage(new Locale("id", "ID"));
+            SuaraActivity.apply(this, tts);
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override
                 public void onStart(String u) { }
@@ -87,8 +87,8 @@ public class BubbleService extends Service {
         }
         if (talk) {
             waiting++;
-            if (ready) speak("Bro, waktunya " + text);
-            else pending.add("Bro, waktunya " + text);
+            if (ready) speak(text);
+            else pending.add(text);
         }
         stopIfIdle();
         return START_NOT_STICKY;
@@ -120,7 +120,7 @@ public class BubbleService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = new Notification.Builder(this, "penting")
                 .setContentTitle("Misri")
-                .setContentText(secret ? "Ada pengingat" : "Waktunya " + text)
+                .setContentText(secret ? "Ada pengingat" : text)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(secret ? Notification.VISIBILITY_PRIVATE
@@ -143,7 +143,7 @@ public class BubbleService extends Service {
         shape.setStroke(6, Color.rgb(108, 74, 182));
         box.setBackground(shape);
         TextView title = new TextView(this);
-        title.setText("Misri: waktunya " + text);
+        title.setText(text);
         title.setTextSize(20);
         title.setTextColor(Color.BLACK);
         box.addView(title);
@@ -159,12 +159,15 @@ public class BubbleService extends Service {
             Jadwal.finish(this, id, "lewati");
             close(id);
         });
-        wm.addView(box, new WindowManager.LayoutParams(
+                WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT));
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        p.y = 60;
+        wm.addView(box, p);
         cards.put(id, box);
     }
 
