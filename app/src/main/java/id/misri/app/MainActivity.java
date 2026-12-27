@@ -1,20 +1,23 @@
 package id.misri.app;
 import android.app.*;
 import android.content.*;
-import android.graphics.Color;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
+import org.json.*;
 import java.text.NumberFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private LinearLayout content;
-    private SharedPreferences p;
-    private final int UNGU = Color.rgb(108,74,182);
-    private final int KREM = Color.rgb(250,246,238);
+    LinearLayout content, nav;
+    SharedPreferences p;
+    String layar = "Beranda";
+    final int UNGU = Color.rgb(108,74,182), KREM = Color.rgb(250,247,242),
+              ABU = Color.rgb(120,120,130), GELAP = Color.rgb(35,30,50);
 
     protected void onCreate(Bundle s){
         super.onCreate(s);
@@ -22,197 +25,317 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(KREM);
-        TextView judul = teks("Misri", 30, UNGU);
-        judul.setPadding(40,36,40,4);
-        root.addView(judul);
-        TextView sub = teks("Sederhana di depan, kaya di dalam.", 15, Color.DKGRAY);
-        sub.setPadding(40,0,40,16);
-        root.addView(sub);
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(36,12,36,36);
+        content.setPadding(44,44,44,44);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav = new LinearLayout(this);
+        nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(Color.WHITE);
-        String[] menu = {"Beranda","Hari Ini","Uang","Syukur","Kucing","Motor"};
-        for(String m: menu){
-            Button b = new Button(this);
-            b.setText(m); b.setTextSize(12);
-            final String tujuan = m;
-            b.setOnClickListener(v -> tampil(tujuan));
-            nav.addView(b, new LinearLayout.LayoutParams(0,-2,1));
-        }
+        nav.setPadding(10,14,10,20);
         root.addView(nav);
         setContentView(root);
+        gambarNav();
         tampil("Beranda");
     }
 
-    private TextView teks(String t,int ukuran,int warna){
-        TextView v=new TextView(this); v.setText(t); v.setTextSize(ukuran); v.setTextColor(warna); return v;
+    GradientDrawable bulat(int warna, int radius){
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(warna); g.setCornerRadius(radius); return g;
     }
-    private void judulBagian(String t){ TextView v=teks(t,24,UNGU); v.setPadding(0,18,0,12); content.addView(v); }
-    private void baris(String t){ TextView v=teks(t,17,Color.BLACK); v.setPadding(0,8,0,8); content.addView(v); }
-    private Button tombol(String t, View.OnClickListener a){
-        Button b=new Button(this); b.setText(t); b.setTextSize(17); b.setOnClickListener(a); content.addView(b); return b;
+    TextView teks(String t,int ukuran,int warna,boolean tebal){
+        TextView v = new TextView(this);
+        v.setText(t); v.setTextSize(ukuran); v.setTextColor(warna);
+        if(tebal) v.setTypeface(Typeface.DEFAULT_BOLD);
+        return v;
     }
-    private EditText input(String hint,String kunci){
-        EditText e=new EditText(this); e.setHint(hint); e.setText(p.getString(kunci,""));
-        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); content.addView(e); return e;
+    void judul(String t){ TextView v=teks(t,30,GELAP,true); v.setPadding(0,10,0,18); content.addView(v); }
+    void kecil(String t){ TextView v=teks(t,15,ABU,false); v.setPadding(0,4,0,10); content.addView(v); }
+    LinearLayout kartu(){
+        LinearLayout k = new LinearLayout(this);
+        k.setOrientation(LinearLayout.VERTICAL);
+        k.setBackground(bulat(Color.WHITE,36));
+        k.setPadding(36,30,36,30);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(0,0,0,24); k.setLayoutParams(lp);
+        content.addView(k); return k;
     }
-    private int angka(EditText e){ try{return Integer.parseInt(e.getText().toString().trim());}catch(Exception x){return 0;} }
-    private String rp(int n){ return "Rp"+NumberFormat.getInstance(new Locale("id","ID")).format(n); }
-    private void simpan(String k,String v){ p.edit().putString(k,v).apply(); }
+    Button pil(String t, boolean utama, View.OnClickListener a){
+        Button b = new Button(this);
+        b.setText(t); b.setTextSize(16); b.setAllCaps(false);
+        b.setTextColor(utama?Color.WHITE:UNGU);
+        b.setBackground(bulat(utama?UNGU:Color.rgb(238,232,250),60));
+        b.setOnClickListener(a);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(0,10,0,10); b.setLayoutParams(lp);
+        content.addView(b); return b;
+    }
+    EditText input(String hint,String kunci,boolean angka){
+        EditText e = new EditText(this);
+        e.setHint(hint); e.setText(p.getString(kunci,""));
+        e.setBackground(bulat(Color.WHITE,28)); e.setPadding(32,26,32,26);
+        if(angka) e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(0,8,0,8); e.setLayoutParams(lp);
+        content.addView(e); return e;
+    }
+    String rp(int n){ return "Rp"+NumberFormat.getInstance(new Locale("id","ID")).format(n); }
+    int angka(EditText e){ try{return Integer.parseInt(e.getText().toString().trim());}catch(Exception x){return 0;} }
 
-    private void tampil(String menu){
-        content.removeAllViews();
-        if(menu.equals("Beranda")) beranda();
-        else if(menu.equals("Hari Ini")) hariIni();
-        else if(menu.equals("Uang")) uang();
-        else if(menu.equals("Syukur")) syukur();
-        else if(menu.equals("Kucing")) kucing();
-        else motor();
-    }
-
-    private void beranda(){
-        judulBagian("Hari ini");
-        baris("Mode: Narik (Senin-Jumat)  |  Sabtu: Pengajian  |  Minggu: "+p.getString("minggu","Libur"));
-        baris("Target uang: bertahan "+rp(160000)+", aman "+rp(180000));
-        baris("Celengan Syukur: "+rp(p.getInt("celengan",0)));
-        baris("Giliran mandi: "+namaKucing(p.getInt("giliran",0)));
-        baris("Tidur target 23.00, bangun 05.00. Jam 22.00 berhenti scroll.");
-        tombol("Hari Ini", v->tampil("Hari Ini"));
-        tombol("Uang", v->tampil("Uang"));
-        tombol("Syukur", v->tampil("Syukur"));
-        tombol("Kucing", v->tampil("Kucing"));
-        tombol("Motor", v->tampil("Motor"));
-        tombol("Pasang jadwal Misri (22.00, 05.00)", v->pasangJadwal());
-        tombol("Atur suara Misri", v->startActivity(new Intent(this,SuaraActivity.class)));
-    }
-
-    private void hariIni(){
-        judulBagian("Hari Ini");
-        String[] item={"05.00 Bangun","Celengan Syukur pagi","Siap narik","Istirahat dan minum di tengah narik","Selesai narik, catat uang","22.00 Berhenti scroll","22.30 Cas HP, siap tidur","23.00 Tidur"};
-        for(String it:item){
-            CheckBox c=new CheckBox(this); c.setText(it); c.setTextSize(18);
-            c.setChecked(p.getBoolean("cek_"+it,false));
-            c.setOnCheckedChangeListener((b,cek)->p.edit().putBoolean("cek_"+it,cek).apply());
-            content.addView(c);
+    void gambarNav(){
+        nav.removeAllViews();
+        String[] menu = {"Beranda","Kalender","+","Keuangan","Atur"};
+        String[] ikon = {"⌂","▦","+","◈","⚙"};
+        for(int i=0;i<menu.length;i++){
+            final String m = menu[i];
+            TextView b = teks(ikon[i]+"\n"+(m.equals("+")?"":m), m.equals("+")?30:13,
+                              m.equals(layar)?UNGU:ABU, m.equals(layar));
+            b.setGravity(Gravity.CENTER);
+            if(m.equals("+")){ b.setTextColor(Color.WHITE); b.setBackground(bulat(UNGU,80)); }
+            b.setOnClickListener(v -> tampil(m.equals("+")?"Tambah":m));
+            nav.addView(b, new LinearLayout.LayoutParams(0,-2,1));
         }
-        baris("Mode Minggu:");
-        for(String m:new String[]{"Libur","Narik","Pengajian"}){
-            tombol("Minggu: "+m, v->{simpan("minggu",m); Toast.makeText(this,"Minggu: "+m,Toast.LENGTH_SHORT).show();});
+    }
+    void tampil(String m){
+        layar = m; content.removeAllViews(); gambarNav();
+        if(m.equals("Beranda")) beranda();
+        else if(m.equals("Kalender")) kalender();
+        else if(m.equals("Tambah")) tambah();
+        else if(m.equals("Keuangan")) keuangan();
+        else if(m.equals("Atur")) atur();
+        else if(m.startsWith("Kat:")) isiKategori(m.substring(4));
+        else if(m.startsWith("Form:")) form(m.substring(5));
+        else if(m.equals("ModulKucing")) modulKucing();
+        else if(m.equals("ModulMotor")) modulMotor();
+        else if(m.equals("ModulSyukur")) modulSyukur();
+    }
+
+    JSONArray agenda(){
+        try{ return new JSONArray(p.getString("agenda","[]")); }
+        catch(Exception e){ return new JSONArray(); }
+    }
+    void simpanAgenda(JSONArray a){ p.edit().putString("agenda",a.toString()).apply(); }
+
+    void beranda(){
+        String nama = p.getString("nama","");
+        kecil("Assalamu'alaikum"+(nama.isEmpty()?"":", "+nama));
+        judul("Hari ini");
+        JSONArray a = agenda();
+        if(a.length()==0){
+            LinearLayout k = kartu();
+            k.addView(teks("Belum ada agenda hari ini",20,GELAP,true));
+            k.addView(teks("Yuk atur dulu, mau diingatkan apa?",15,ABU,false));
+            pil("+ Tambah Agenda", true, v->tampil("Tambah"));
+        } else {
+            List<JSONObject> list = urut(a);
+            JSONObject next = list.get(0);
+            LinearLayout k = new LinearLayout(this);
+            k.setOrientation(LinearLayout.VERTICAL);
+            k.setBackground(bulat(UNGU,44)); k.setPadding(40,36,40,36);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+            lp.setMargins(0,0,0,28); k.setLayoutParams(lp);
+            k.addView(teks("Berikutnya",14,Color.WHITE,false));
+            k.addView(teks(next.optString("jam"),38,Color.WHITE,true));
+            k.addView(teks(next.optString("judul"),20,Color.WHITE,true));
+            content.addView(k);
+            kecil("Agenda Hari Ini");
+            for(JSONObject o: list) barisAgenda(o);
+            pil("+ Tambah Agenda", false, v->tampil("Tambah"));
         }
-        tombol("Reset centang hari ini", v->{
-            SharedPreferences.Editor e=p.edit();
-            for(String it:item) e.remove("cek_"+it);
-            e.apply(); tampil("Hari Ini");
+        kecil("Modul Saya");
+        pil("Kucing", false, v->tampil("ModulKucing"));
+        pil("Motor", false, v->tampil("ModulMotor"));
+        pil("Celengan Syukur", false, v->tampil("ModulSyukur"));
+    }
+    List<JSONObject> urut(JSONArray a){
+        List<JSONObject> l = new ArrayList<>();
+        for(int i=0;i<a.length();i++) l.add(a.optJSONObject(i));
+        Collections.sort(l,(x,y)->x.optString("jam").compareTo(y.optString("jam")));
+        return l;
+    }
+    void barisAgenda(JSONObject o){
+        LinearLayout k = kartu();
+        k.addView(teks(o.optString("jam")+"  "+o.optString("judul"),18,GELAP,true));
+        k.addView(teks(o.optString("kategori")+"  •  "+o.optString("hari")+"  •  "+o.optString("jenis"),14,ABU,false));
+        Button hapus = new Button(this);
+        hapus.setText("Hapus"); hapus.setAllCaps(false); hapus.setTextColor(Color.RED);
+        hapus.setBackgroundColor(Color.TRANSPARENT);
+        hapus.setOnClickListener(v->{
+            JSONArray a = agenda(); JSONArray baru = new JSONArray();
+            for(int i=0;i<a.length();i++){
+                JSONObject x = a.optJSONObject(i);
+                if(x.optInt("id")!=o.optInt("id")) baru.put(x);
+            }
+            simpanAgenda(baru); tampil(layar);
+        });
+        k.addView(hapus);
+    }
+    void kalender(){
+        judul("Kalender");
+        JSONArray a = agenda();
+        if(a.length()==0) kecil("Belum ada agenda. Pencet + di bawah buat nambah.");
+        for(JSONObject o: urut(a)) barisAgenda(o);
+    }
+
+    final String[][] KATEGORI = {
+        {"Istirahat","Tidur","Bangun","Berhenti scroll"},
+        {"Pekerjaan","Siap narik","Istirahat di tengah narik","Selesai narik"},
+        {"Ibadah & Kegiatan","Pengajian","Celengan Syukur","Zikir"},
+        {"Acara Keluarga","Jemput istri","Acara keluarga"},
+        {"Keuangan","Setoran istri","Target harian","Sisa utang Grab"},
+        {"Peliharaan","Mandi kucing","Stok pakan"},
+        {"Perawatan & Servis","Ganti oli","Servis motor","Pajak/STNK"}
+    };
+    void tambah(){
+        judul("Tambah Agenda");
+        kecil("Apa yang ingin kamu ingatkan?");
+        pil("Pengingat Dadakan", true, v->tampil("Form:Dadakan|"));
+        kecil("Pilih Kategori");
+        for(String[] k: KATEGORI) pil(k[0], false, v->tampil("Kat:"+k[0]));
+    }
+    void isiKategori(String kat){
+        judul(kat);
+        for(String[] k: KATEGORI) if(k[0].equals(kat)){
+            for(int i=1;i<k.length;i++){
+                final String item = k[i];
+                pil(item, false, v->tampil("Form:"+kat+"|"+item));
+            }
+        }
+        pil("Lainnya, tulis sendiri", false, v->tampil("Form:"+kat+"|"));
+    }
+    void form(String data){
+        String[] bagian = data.split("\\|",-1);
+        String kat = bagian[0], item = bagian.length>1?bagian[1]:"";
+        judul("Atur Agenda");
+        kecil("Kategori: "+kat);
+        EditText nama = input("Nama agenda","",false); nama.setText(item);
+        EditText jam = input("Jam, contoh 07:00","",false); jam.setText("07:00");
+        kecil("Hari");
+        String[] hari = {"Sen","Sel","Rab","Kam","Jum","Sab","Min"};
+        CheckBox[] cek = new CheckBox[hari.length];
+        for(int i=0;i<hari.length;i++){
+            cek[i] = new CheckBox(this); cek[i].setText(hari[i]); cek[i].setTextSize(17);
+            content.addView(cek[i]);
+        }
+        CheckBox rutin = new CheckBox(this);
+        rutin.setText("Rutin (berulang)"); rutin.setTextSize(17); rutin.setChecked(true);
+        content.addView(rutin);
+        pil("Simpan & Pasang Alarm", true, v->{
+            String j = jam.getText().toString().trim();
+            if(!j.matches("\\d{1,2}:\\d{2}")){ Toast.makeText(this,"Jamnya contoh 07:00 ya",Toast.LENGTH_SHORT).show(); return; }
+            if(j.length()==4) j = "0"+j;
+            StringBuilder h = new StringBuilder();
+            for(int i=0;i<hari.length;i++) if(cek[i].isChecked()) h.append(hari[i]).append(" ");
+            if(h.length()==0) h.append("Tiap hari");
+            int id = (int)(System.currentTimeMillis()%100000)+2000;
+            try{
+                JSONObject o = new JSONObject();
+                o.put("id",id); o.put("judul",nama.getText().toString());
+                o.put("jam",j); o.put("kategori",kat);
+                o.put("hari",h.toString().trim());
+                o.put("jenis",rutin.isChecked()?"Rutin":"Sekali aja");
+                JSONArray a = agenda(); a.put(o); simpanAgenda(a);
+            }catch(Exception e){}
+            pasangAlarm(id,j,nama.getText().toString());
+            Toast.makeText(this,"Tersimpan, alarm terpasang "+j,Toast.LENGTH_LONG).show();
+            tampil("Beranda");
         });
     }
-
-    private void uang(){
-        judulBagian("Uang Narik");
-        baris("Beban tetap: bensin 30rb + Grab auto-debit 50rb + makan/rokok 30rb + istri 50rb = "+rp(160000));
-        EditText masuk=input("Pemasukan order (Rp)","masuk");
-        EditText tips=input("Tips (Rp)","tips");
-        EditText bensin=input("Bensin hari ini (Rp)","bensin");
-        EditText makan=input("Makan + rokok (Rp)","makan");
-        EditText istri=input("Setoran istri (Rp)","istri");
-        TextView hasil=teks("",18,Color.BLACK); content.addView(hasil);
-        tombol("Hitung", v->{
-            simpan("masuk",masuk.getText().toString()); simpan("tips",tips.getText().toString());
-            simpan("bensin",bensin.getText().toString()); simpan("makan",makan.getText().toString());
-            simpan("istri",istri.getText().toString());
-            int total=angka(masuk)+angka(tips);
-            int selisih=total-160000;
-            String status = total<160000?"Minus": total<180000?"Bertahan": total<200000?"Aman":"Longgar";
-            String s="Total masuk: "+rp(total)+"\nStatus: "+status+"\nSelisih dari beban: "+rp(selisih);
-            if(selisih>0) s+="\nSaran sisa: motor/tabungan "+rp(selisih/2)+", syukur "+rp(selisih/4)+", bebas/rumah "+rp(selisih-selisih/2-selisih/4);
-            hasil.setText(s);
-        });
-        judulBagian("Sisa utang Grab");
-        EditText sisa=input("Sisa utang modal Grab (Rp)","sisa_grab");
-        TextView info=teks("",17,Color.BLACK); content.addView(info);
-        tombol("Hitung perkiraan lunas", v->{
-            simpan("sisa_grab",sisa.getText().toString());
-            int hari=(int)Math.ceil(angka(sisa)/50000.0);
-            info.setText("Sisa "+rp(angka(sisa))+", auto-debit +-Rp50.000/hari kerja, kira-kira "+hari+" hari kerja lagi lunas.");
-        });
-    }
-
-    private void syukur(){
-        judulBagian("Celengan Syukur");
-        baris("Bukan tagihan. Tanda terima kasih harian, disimpan buat majelis.");
-        baris("Total celengan: "+rp(p.getInt("celengan",0)));
-        tombol("Masukkan Rp2.000", v->{p.edit().putInt("celengan",p.getInt("celengan",0)+2000).apply(); tampil("Syukur");});
-        tombol("Masukkan Rp5.000 (rezeki lagi longgar)", v->{p.edit().putInt("celengan",p.getInt("celengan",0)+5000).apply(); tampil("Syukur");});
-        tombol("Sudah dibawa ke majelis", v->{p.edit().putInt("celengan",0).apply(); tampil("Syukur");});
-    }
-
-    private String namaKucing(int i){ return p.getString("kucing_"+i,"Kucing "+(i+1)); }
-    private void kucing(){
-        judulBagian("Kucing: Giliran Mandi");
-        int jumlah=p.getInt("jumlah_kucing",10);
-        baris("Jumlah kucing: "+jumlah+"  |  Ritme ringan Senin-Rabu-Jumat, 1 ekor");
-        baris("Target: "+p.getString("target_mandi","Sebulan sekali"));
-        tombol("Jumlah kucing: 8", v->{p.edit().putInt("jumlah_kucing",8).apply(); tampil("Kucing");});
-        tombol("Jumlah kucing: 9", v->{p.edit().putInt("jumlah_kucing",9).apply(); tampil("Kucing");});
-        tombol("Jumlah kucing: 10", v->{p.edit().putInt("jumlah_kucing",10).apply(); tampil("Kucing");});
-        tombol("Target sebulan sekali", v->{simpan("target_mandi","Sebulan sekali"); tampil("Kucing");});
-        tombol("Target dua minggu sekali", v->{simpan("target_mandi","Dua minggu sekali"); tampil("Kucing");});
-        int g=p.getInt("giliran",0)%jumlah;
-        baris("Giliran berikutnya: "+namaKucing(g));
-        tombol("Sudah mandi hari ini", v->{p.edit().putInt("giliran",(g+1)%jumlah).apply(); tampil("Kucing");});
-        judulBagian("Nama kucing");
-        EditText[] nama=new EditText[jumlah];
-        for(int i=0;i<jumlah;i++){
-            nama[i]=new EditText(this); nama[i].setText(namaKucing(i)); content.addView(nama[i]);
-        }
-        tombol("Simpan nama", v->{
-            SharedPreferences.Editor e=p.edit();
-            for(int i=0;i<jumlah;i++) e.putString("kucing_"+i,nama[i].getText().toString());
-            e.apply(); Toast.makeText(this,"Nama tersimpan",Toast.LENGTH_SHORT).show();
-        });
-    }
-
-    private void motor(){
-        judulBagian("Motor");
-        baris("Alat kerja jangan sampai mogok. Isi tanggal/bulan terakhir, Misri ingatkan dari jadwal.");
-        String[] item={"Ganti oli terakhir","Servis terakhir","Pajak/STNK jatuh tempo","SIM habis"};
-        for(String it:item){
-            baris(it);
-            EditText e=new EditText(this); e.setHint("Contoh: 12 Jan 2027"); e.setText(p.getString("motor_"+it,""));
-            content.addView(e);
-            tombol("Simpan "+it, v->{simpan("motor_"+it,e.getText().toString()); Toast.makeText(this,"Tersimpan",Toast.LENGTH_SHORT).show();});
-        }
-        baris("Pos maintenance disisihkan dari sisa uang harian di menu Uang.");
-    }
-
-    private boolean allowed(){
+    boolean izin(){
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1); return false;
         }
-        Uri app=Uri.parse("package:"+getPackageName());
-        if(!Settings.canDrawOverlays(this)){
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,app)); return false;
-        }
+        Uri app = Uri.parse("package:"+getPackageName());
+        if(!Settings.canDrawOverlays(this)){ startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,app)); return false; }
         if(Build.VERSION.SDK_INT>=31 && !getSystemService(AlarmManager.class).canScheduleExactAlarms()){
             startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,app)); return false;
         }
         return true;
     }
-    private void jadwalTetap(int id,String jam,String teks,int tanda){
-        Jadwal.data(this).edit().putString(""+id,jam+"|1|"+teks).apply();
-        getSharedPreferences("tanda",MODE_PRIVATE).edit().putInt(""+id,tanda).apply();
+    void pasangAlarm(int id,String jam,String teksAgenda){
+        if(!izin()) return;
+        Jadwal.data(this).edit().putString(""+id,jam+"|1|"+teksAgenda).apply();
         Jadwal.schedule(this,id);
     }
-    private void pasangJadwal(){
-        if(!allowed()) return;
-        jadwalTetap(1001,"22:00","Udah, berhenti scroll. Besok bangun jam lima.",0);
-        jadwalTetap(1002,"22:30","Cas HP, siap tidur.",0);
-        jadwalTetap(1003,"05:00","Bangun. Celengan Syukur dulu, lalu siap narik.",1);
-        Toast.makeText(this,"Jadwal Misri terpasang",Toast.LENGTH_LONG).show();
+
+    void keuangan(){
+        judul("Keuangan");
+        kecil("Target bertahan Rp160.000, aman Rp180.000");
+        EditText masuk = input("Pemasukan order (Rp)","masuk",true);
+        EditText tips = input("Tips (Rp)","tips",true);
+        TextView hasil = teks("",17,GELAP,false); content.addView(hasil);
+        pil("Hitung", true, v->{
+            p.edit().putString("masuk",masuk.getText().toString())
+                    .putString("tips",tips.getText().toString()).apply();
+            int total = angka(masuk)+angka(tips), selisih = total-160000;
+            String status = total<160000?"Minus":total<180000?"Bertahan":total<200000?"Aman":"Longgar";
+            hasil.setText("Total masuk: "+rp(total)+"\nStatus: "+status+"\nSelisih dari beban: "+rp(selisih));
+        });
+        kecil("Sisa utang Grab");
+        EditText sisa = input("Sisa utang modal Grab (Rp)","sisa_grab",true);
+        TextView info = teks("",16,GELAP,false); content.addView(info);
+        pil("Hitung perkiraan lunas", false, v->{
+            p.edit().putString("sisa_grab",sisa.getText().toString()).apply();
+            int hari = (int)Math.ceil(angka(sisa)/50000.0);
+            info.setText("Kira-kira "+hari+" hari kerja lagi lunas.");
+        });
+        pil("Celengan Syukur: "+rp(p.getInt("celengan",0)), false, v->tampil("ModulSyukur"));
+    }
+    void modulSyukur(){
+        judul("Celengan Syukur");
+        kecil("Tanda terima kasih harian, disimpan buat majelis.");
+        LinearLayout k = kartu();
+        k.addView(teks(rp(p.getInt("celengan",0)),32,UNGU,true));
+        pil("Masukkan Rp2.000", true, v->{p.edit().putInt("celengan",p.getInt("celengan",0)+2000).apply(); tampil("ModulSyukur");});
+        pil("Masukkan Rp5.000", false, v->{p.edit().putInt("celengan",p.getInt("celengan",0)+5000).apply(); tampil("ModulSyukur");});
+        pil("Sudah dibawa ke majelis", false, v->{p.edit().putInt("celengan",0).apply(); tampil("ModulSyukur");});
+    }
+    String namaKucing(int i){ return p.getString("kucing_"+i,"Kucing "+(i+1)); }
+    void modulKucing(){
+        judul("Kucing");
+        int jumlah = p.getInt("jumlah_kucing",10);
+        int g = p.getInt("giliran",0)%jumlah;
+        LinearLayout k = kartu();
+        k.addView(teks("Giliran mandi berikutnya",14,ABU,false));
+        k.addView(teks(namaKucing(g),26,GELAP,true));
+        pil("Sudah mandi hari ini", true, v->{p.edit().putInt("giliran",(g+1)%jumlah).apply(); tampil("ModulKucing");});
+        for(int n=8;n<=10;n++){
+            final int nn=n;
+            pil("Jumlah kucing: "+n, false, v->{p.edit().putInt("jumlah_kucing",nn).apply(); tampil("ModulKucing");});
+        }
+        kecil("Nama kucing");
+        EditText[] nama = new EditText[jumlah];
+        for(int i=0;i<jumlah;i++){ nama[i]=input("Nama kucing "+(i+1),"",false); nama[i].setText(namaKucing(i)); }
+        pil("Simpan nama", false, v->{
+            SharedPreferences.Editor e=p.edit();
+            for(int i=0;i<jumlah;i++) e.putString("kucing_"+i,nama[i].getText().toString());
+            e.apply(); Toast.makeText(this,"Nama tersimpan",Toast.LENGTH_SHORT).show();
+        });
+    }
+    void modulMotor(){
+        judul("Motor");
+        String[] item = {"Ganti oli terakhir","Servis terakhir","Pajak/STNK jatuh tempo","SIM habis"};
+        for(String it: item){
+            kecil(it);
+            EditText e = input("Contoh: 12 Jan 2027","motor_"+it,false);
+            pil("Simpan "+it, false, v->{
+                p.edit().putString("motor_"+it,e.getText().toString()).apply();
+                Toast.makeText(this,"Tersimpan",Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+    void atur(){
+        judul("Atur");
+        kecil("Nama panggilan kamu di Misri");
+        EditText nama = input("Nama panggilan","nama",false);
+        pil("Simpan nama", true, v->{
+            p.edit().putString("nama",nama.getText().toString()).apply();
+            Toast.makeText(this,"Tersimpan",Toast.LENGTH_SHORT).show();
+        });
+        pil("Atur suara Misri", false, v->startActivity(new Intent(this,SuaraActivity.class)));
+        pil("Izinkan alarm & bubble", false, v->izin());
+        kecil("Misri 0.5 — Sederhana, tapi berguna.");
     }
 }
